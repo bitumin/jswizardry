@@ -1,21 +1,205 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-	<meta charset='utf-8'>
-	<meta name='viewport' content='width=device-width,initial-scale=1'>
-	<meta name="description" content="JS Wizardry Keeper is a save-game editor for Wizardry 8, written in javascript for the browser."/>
-	<meta name="keywords" content="JS Wizardry Keeper, Save game editor, Save-game editor, Hex editor, Wizardry 8, Role-Playing, Development, Free Software">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
 
-	<title>JS Wizardry Keeper</title>
+	<title>JS Wizardry Keeper – Wizardry 8 Save Game Editor in Your Browser</title>
+	<meta name="description" content="Free online save game editor for Wizardry 8. Edit attributes, skills, spells, levels, gold and items of a .SAV file in your browser, on any OS.">
+	<link rel="canonical" href="https://jswizardry.pages.dev/">
+	<meta name="theme-color" content="#008080">
 
-	<link rel='icon' type='image/png' href='/favicon.png'>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="JS Wizardry Keeper">
+	<meta property="og:title" content="JS Wizardry Keeper – Wizardry 8 Save Game Editor in Your Browser">
+	<meta property="og:description" content="Edit Wizardry 8 saved games online: attributes, skills, known spells, levels, gold, party items and equipment. Nothing is uploaded.">
+	<meta property="og:url" content="https://jswizardry.pages.dev/">
+	<meta property="og:image" content="https://jswizardry.pages.dev/icon-512x512.png">
+	<meta property="og:image:width" content="512">
+	<meta property="og:image:height" content="512">
+	<meta property="og:image:alt" content="JS Wizardry Keeper icon">
+	<meta name="twitter:card" content="summary">
+
+	<link rel="icon" type="image/png" href="/favicon.png">
+	<link rel="apple-touch-icon" href="/icon-192x192.png">
 	<link rel="manifest" href="/manifest.json">
 
-	<link rel="stylesheet" href="https://unpkg.com/98.css" />
-	<link rel='stylesheet' href='/build/bundle.css'>
+	<link rel="preload" href="/vendor/98.css/ms_sans_serif.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="stylesheet" href="/vendor/98.css/98.css">
+	<link rel="stylesheet" href="/style.css">
 
-	<script defer src='/build/bundle.js'></script>
+	<script>
+		// With scripts on, the page starts as the empty application frame and the About text stays out of
+		// sight. If the editor then fails to start, fall back to the plain page and say why.
+		(function () {
+			var root = document.documentElement
+			var errors = []
+			root.classList.add('js')
+			addEventListener('error', function (event) {
+				var target = event.target || {}
+				errors.push(event.message || target.src || target.href || 'a file failed to load')
+			}, true)
+			addEventListener('unhandledrejection', function (event) {
+				errors.push(String(event.reason))
+			})
+			addEventListener('load', function () {
+				setTimeout(function () {
+					if (root.classList.contains('jsee-running')) {
+						return
+					}
+					var notice = document.getElementById('startup-error')
+					notice.querySelector('code').textContent = errors.join(' | ') || 'no error was reported'
+					notice.hidden = false
+					root.classList.remove('js')
+				}, 4000)
+			})
+		})()
+	</script>
+	<script type="module" src="/src/main.js"></script>
+	<!-- modulepreload:start -->
+	<link rel="modulepreload" href="/src/components/jsee-menubar.js">
+	<link rel="modulepreload" href="/src/components/jsee-tabs.js">
+	<link rel="modulepreload" href="/src/components/jsee-window.js">
+	<link rel="modulepreload" href="/src/components/wizardry-app.js">
+	<link rel="modulepreload" href="/src/components/wizardry-character.js">
+	<link rel="modulepreload" href="/src/components/wizardry-items.js">
+	<link rel="modulepreload" href="/src/components/wizardry-party.js">
+	<link rel="modulepreload" href="/src/data/fields.js">
+	<link rel="modulepreload" href="/src/data/items.js">
+	<link rel="modulepreload" href="/src/data/spells.js">
+	<link rel="modulepreload" href="/src/lib/SavEditor.js">
+	<link rel="modulepreload" href="/src/lib/html.js">
+	<link rel="modulepreload" href="/src/lib/storage.js">
+	<!-- modulepreload:end -->
+
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@graph": [
+			{
+				"@type": "WebApplication",
+				"@id": "https://jswizardry.pages.dev/#app",
+				"name": "JS Wizardry Keeper",
+				"url": "https://jswizardry.pages.dev/",
+				"description": "Save game editor for Wizardry 8 that runs in the browser.",
+				"applicationCategory": "GameApplication",
+				"applicationSubCategory": "Save game editor",
+				"operatingSystem": "Any",
+				"browserRequirements": "Requires JavaScript and a current browser",
+				"softwareVersion": "1.0.0",
+				"isAccessibleForFree": true,
+				"license": "https://www.gnu.org/licenses/gpl-3.0.html",
+				"image": "https://jswizardry.pages.dev/icon-512x512.png",
+				"offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+			},
+			{
+				"@type": "FAQPage",
+				"mainEntity": [
+					{
+						"@type": "Question",
+						"name": "Is my saved game uploaded anywhere?",
+						"acceptedAnswer": {"@type": "Answer", "text": "No. The file is read and edited inside your browser. Nothing is sent to a server, and the editor keeps working offline once the page has loaded."}
+					},
+					{
+						"@type": "Question",
+						"name": "Does it work on Mac and Linux?",
+						"acceptedAnswer": {"@type": "Answer", "text": "Yes. JS Wizardry Keeper is a web page, so it runs on macOS, Linux, Windows and anything else with a current browser, with nothing to install."}
+					},
+					{
+						"@type": "Question",
+						"name": "Which file do I open?",
+						"acceptedAnswer": {"@type": "Answer", "text": "Open a .SAV file from the Saves folder of the game. When you are done, press Save and put the downloaded file back in that folder, replacing the original."}
+					},
+					{
+						"@type": "Question",
+						"name": "Can an edited save break my game?",
+						"acceptedAnswer": {"@type": "Answer", "text": "It can, as with any save editor. Keep a copy of the original .SAV file before replacing it, so you can go back."}
+					}
+				]
+			}
+		]
+	}
+	</script>
 </head>
 <body>
+	<wizardry-app version="1.0.0">
+		<!-- What is painted while the scripts load: the empty frame. The editor replaces it. -->
+		<div class="window outer-window">
+			<div class="title-bar">
+				<div class="title-bar-text"><span class="logo"></span> JS Wizardry Keeper</div>
+			</div>
+			<div class="menubar-placeholder"></div>
+			<div class="toolbar-separator"></div>
+			<div class="toolbar icons-toolbar"></div>
+			<div class="window-body app-body">
+				<div class="workspace sunken"></div>
+			</div>
+			<div class="status-bar">
+				<div class="status">Loading...</div>
+			</div>
+		</div>
+	</wizardry-app>
+
+	<!-- Read as a plain page without JavaScript; the app turns it into its About window. -->
+	<main class="plain-page">
+	<article id="about" class="window about">
+		<div class="title-bar">
+			<div class="title-bar-text">About JS Wizardry Keeper</div>
+		</div>
+		<div class="window-body">
+			<h1>JS Wizardry Keeper: a Wizardry 8 save game editor for your browser</h1>
+			<p>JS Wizardry Keeper edits the saved games of <strong>Wizardry 8</strong> straight from a web page.
+				It needs no installation and runs on macOS, Linux and Windows alike. It is free software under the GPL.</p>
+			<noscript><p><strong>JS Wizardry Keeper needs JavaScript to open and edit saved games.</strong></p></noscript>
+			<p id="startup-error" class="startup-error" hidden><strong>The editor did not start in this browser.</strong>
+				It needs a current version of Chrome, Edge, Firefox or Safari. Details: <code></code></p>
+
+			<h2>How to edit a saved game</h2>
+			<ol>
+				<li>Find the <code>Saves</code> folder inside the folder the game is installed in, and make a copy of the <code>.SAV</code> file you want to change.</li>
+				<li>Press <em>Open</em> and pick that file, or drop it on the editor.</li>
+				<li>Change what you want. Every change is applied as you make it.</li>
+				<li>Press <em>Save</em> and move the downloaded file into the <code>Saves</code> folder, replacing the original.</li>
+			</ol>
+
+			<h2>What you can edit</h2>
+			<ul>
+				<li><strong>Characters:</strong> every created and recruited character of the party: nickname, name, profession, race, gender, portrait, personality and voice.</li>
+				<li><strong>Progress:</strong> experience, the level in each of the fifteen professions, kills and deaths.</li>
+				<li><strong>Attributes and health:</strong> the seven attributes with their modifiers, hit points and stamina.</li>
+				<li><strong>Skills:</strong> all weapon, physical, academic, magic and special skills with their modifiers.</li>
+				<li><strong>Magic:</strong> known spells by realm, spell points and spell resistances.</li>
+				<li><strong>Equipment:</strong> what each character wears and carries, with an item browser that finds items by name.</li>
+				<li><strong>Party:</strong> gold and the shared inventory: add, change and remove items.</li>
+			</ul>
+
+			<h2>Supported games</h2>
+			<p>JS Wizardry Keeper reads the saved games (<code>.SAV</code>) of Wizardry 8. The saved games of the
+				Wizardry 1.2.8 fan patch have the same layout and open too, but have seen less testing.</p>
+
+			<h2>Questions</h2>
+			<dl>
+				<dt>Is my saved game uploaded anywhere?</dt>
+				<dd>No. The file is read and edited inside your browser. Nothing is sent to a server, and the editor keeps working offline once the page has loaded.</dd>
+				<dt>Does it work on Mac and Linux?</dt>
+				<dd>Yes. JS Wizardry Keeper is a web page, so it runs on macOS, Linux, Windows and anything else with a current browser, with nothing to install.</dd>
+				<dt>Which file do I open?</dt>
+				<dd>Open a <code>.SAV</code> file from the <code>Saves</code> folder of the game. When you are done, press Save and put the downloaded file back in that folder, replacing the original.</dd>
+				<dt>Can an edited save break my game?</dt>
+				<dd>It can, as with any save editor. Keep a copy of the original <code>.SAV</code> file before replacing it, so you can go back.</dd>
+			</dl>
+
+			<h2>Credits</h2>
+			<p>The file format was worked out by Zyvr (<a href="https://gist.github.com/l1x/6160913" rel="noopener">notes</a>),
+				anonidiot (<a href="https://github.com/anonidiot/Wizardry8Editor" rel="noopener">Wizardry8Editor</a>)
+				and the author of <a href="https://i45.narod.ru/wiz/" rel="noopener">i45.narod.ru/wiz</a>.</p>
+		</div>
+	<footer class="site-footer">
+		JS Wizardry Keeper is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" rel="license">GPL-3.0</a>.
+		<a href="https://github.com/bitumin/jswizardry">Source code</a>.
+		Not affiliated with the makers or publishers of Wizardry.
+	</footer>
+	</article>
+	</main>
 </body>
 </html>

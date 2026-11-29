@@ -1,32 +1,54 @@
+# JS Wizardry Keeper
+
+Save-game editor for Wizardry 8, written in JavaScript for the browser.
+
+It opens a `.SAV` file, edits it in memory and lets you download the result. Nothing is uploaded.
+
 ## Get started
 
-Install dependencies...
+The app is plain HTML, CSS and JavaScript modules (web components, no framework), so there is no build
+step: everything under `public/` is served as it is.
 
 ```bash
 npm install
 ```
 
-...create an env file...
-
-```bash
-cp .env.example .env
-```
-
-...then start [Rollup](https://rollupjs.org):
-
 ```bash
 npm run dev
 ```
 
-Navigate to [localhost:8080](http://localhost:8080). You should see your app running.
+Navigate to [localhost:8080](http://localhost:8080). `npm install` only brings a small static file server;
+any other one pointed at `public/` works too.
 
-## Building and running in production mode
-
-To create an optimised version of the app:
+## Tests
 
 ```bash
-npm run build
+npm test
 ```
+
+## Deploying
+
+The site is the `public/` folder, served as it is by Cloudflare Pages (`wrangler.toml` tells it which folder
+to publish, and `public/_headers` sets caching and security headers). The canonical URL, sitemap and social
+tags point at `https://jswizardry.pages.dev/`; change them in `public/index.html`, `public/sitemap.xml` and
+`public/robots.txt` if the site moves.
+
+After adding or removing a JavaScript module, refresh the preload list of `index.html`:
+
+```bash
+npm run preloads
+```
+
+## Layout
+
+- `public/src/lib/SavEditor.js` reads and writes the SAV file (no DOM, also runs in Node). It walks the
+  segments of the file to the party record and its eight character records, and edits their fields and
+  items in place. Files of the Wizardry 1.2.8 fan patch (`WIZ8` instead of `RIFF`) share the layout.
+- `public/src/data/` holds the field offsets and the game's item and spell tables.
+- `public/src/components/` holds the custom elements: `wizardry-app` (the frame), `wizardry-character`,
+  `wizardry-party`, `wizardry-items` (item tables and the item browser), `jsee-window` and `jsee-menubar`
+  (window management and menus) and `jsee-tabs`. The `jsee-` ones are shared with
+  [JSEE Keeper](https://github.com/bitumin/jseekeeper).
 
 ## Credits
 
@@ -41,4 +63,5 @@ Thanks to the following people for their work on the Wizardry 8 file formats:
 
 ## TODOs
 
-- [ ] Support Wizardry 1.2.8 save files.
+- [ ] Test with saved games of Wizardry 1.2.8.
+- [ ] Conditions, current map and position, portal location.

@@ -1,0 +1,875 @@
+/* Layout on top of 98.css: a full-viewport application frame with movable windows inside. */
+
+:root {
+    --desktop: #008080;
+    --surface: #c0c0c0;
+    --grid-line: #d4d0c8;
+    --selection: #000080;
+}
+
+html {
+    background: var(--desktop);
+}
+
+body {
+    margin: 0;
+}
+
+/* Without scripts, or when the editor cannot start, the page is its plain "About" text. */
+html:not(.js) body {
+    display: flex;
+    justify-content: center;
+    padding: 16px 8px;
+}
+
+html:not(.js) wizardry-app,
+html.js .plain-page {
+    display: none;
+}
+
+/* With scripts the application owns the viewport from the first paint: only the workspace and the windows
+   scroll, never the page. */
+html.js,
+html.js body {
+    height: 100%;
+    overflow: hidden;
+}
+
+wizardry-app {
+    display: block;
+    height: 100%;
+}
+
+.menubar-placeholder {
+    height: 23px;
+}
+
+wizardry-character,
+wizardry-party,
+jsee-tabs {
+    display: block;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* A scrollbar has one arrow at each end. Depending on the system's settings the browser also offers a second
+   one next to it (down beside up, up beside down): those are never wanted here. */
+::-webkit-scrollbar-button:vertical:start:increment,
+::-webkit-scrollbar-button:vertical:end:decrement,
+::-webkit-scrollbar-button:horizontal:start:increment,
+::-webkit-scrollbar-button:horizontal:end:decrement {
+    display: none;
+}
+
+/* --- Application frame --- */
+
+.title-bar {
+    position: relative;
+}
+
+.title-bar-text {
+    padding-left: 22px;
+}
+
+.logo {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: url("/favicon.png") center / 20px 20px;
+}
+
+.window-body {
+    margin: 0;
+}
+
+.outer-window {
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    height: 100%;
+}
+
+.app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.sunken {
+    padding: 2px;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.workspace {
+    position: relative;
+    flex: 1;
+    overflow: auto;
+    background: #808080;
+}
+
+.status {
+    min-height: 23px;
+    padding-left: 4px;
+    line-height: 23px;
+}
+
+/* --- Menu bar and toolbar --- */
+
+jsee-menubar {
+    display: flex;
+    padding-left: 4px;
+}
+
+.menu {
+    position: relative;
+}
+
+.menu-button {
+    min-width: 0;
+    padding: 0 5px;
+    box-shadow: none;
+}
+
+.menu-button[aria-expanded="true"] {
+    background: var(--selection);
+    color: #fff;
+}
+
+.menu-popup {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 100000;
+    min-width: 170px;
+    margin: 0;
+    padding: 2px;
+    background: var(--surface);
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px grey, inset 2px 2px #fff;
+    list-style: none;
+}
+
+.menu-popup button {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding: 3px 20px 3px 22px;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.menu-popup button:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--selection);
+    color: #fff;
+    outline: none;
+}
+
+.menu-popup button.checked::before {
+    position: absolute;
+    left: 8px;
+    content: "\2713";
+}
+
+.menu-separator {
+    height: 2px;
+    margin: 3px 1px;
+    border-top: 1px solid grey;
+    border-bottom: 1px solid #fff;
+}
+
+.toolbar-separator {
+    height: 5px;
+    box-shadow: inset -1px -1px #fff, inset 0 1px grey, inset 1px -2px grey, inset 2px 2px #fff;
+    clip-path: inset(0 2px 2px 2px);
+}
+
+.icons-toolbar {
+    display: flex;
+    gap: 2px;
+    height: 21px;
+    padding-left: 4px;
+}
+
+.icons-toolbar > button {
+    width: 23px;
+    min-width: 0;
+    height: 24px;
+    margin-top: -3px;
+    padding: 0;
+    background: center / contain no-repeat;
+    box-shadow: none;
+}
+
+.icons-toolbar > button:disabled {
+    opacity: 0.5;
+}
+
+.icons-toolbar > .open-button {
+    background-image: url("/open.png");
+}
+
+.icons-toolbar > .save-button {
+    background-image: url("/save.png");
+}
+
+/* --- Windows of the workspace --- */
+
+.mdi-window {
+    position: absolute;
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+}
+
+.mdi-window:not([active]) > .title-bar {
+    background: linear-gradient(90deg, #808080, #b5b5b5);
+}
+
+.mdi-window > .title-bar {
+    flex: none;
+    cursor: default;
+    touch-action: none;
+    user-select: none;
+}
+
+/* A window without a set height is as tall as its content. One with a height (or maximized) gives its
+   content that height, and is the only thing that scrolls when the content does not fit. */
+.mdi-body {
+    overflow: auto;
+}
+
+.mdi-window:is([sized], [state="maximized"]) > .mdi-body {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.mdi-window:is([sized], [state="maximized"]) > .mdi-body > :not(.about) {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.mdi-window[state="maximized"] {
+    inset: 0 !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+/* Minimized windows line up along the bottom of the workspace. */
+.mdi-window[state="minimized"] {
+    top: auto !important;
+    bottom: 2px;
+    left: calc(2px + var(--tray-index, 0) * 164px) !important;
+    width: 160px !important;
+    height: auto !important;
+}
+
+.mdi-window[state="minimized"] > :is(.mdi-body, .resize-handle),
+.mdi-window[state="maximized"] > .resize-handle {
+    display: none;
+}
+
+.mdi-window[state="minimized"] .title-bar-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.resize-handle {
+    position: absolute;
+    touch-action: none;
+}
+
+.resize-handle[data-edge="e"] {
+    top: 0;
+    right: -2px;
+    bottom: 12px;
+    width: 6px;
+    cursor: ew-resize;
+}
+
+.resize-handle[data-edge="s"] {
+    right: 12px;
+    bottom: -2px;
+    left: 0;
+    height: 6px;
+    cursor: ns-resize;
+}
+
+.resize-handle[data-edge="se"] {
+    right: -2px;
+    bottom: -2px;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+}
+
+.welcome {
+    padding: 12px 14px;
+    line-height: 1.5;
+}
+
+.welcome p {
+    margin: 0 0 10px;
+}
+
+.welcome p:last-child {
+    margin: 16px 0 4px;
+    text-align: center;
+}
+
+/* The editors keep a minimum size: a smaller window scrolls them. */
+.document-body {
+    display: flex;
+    overflow: auto;
+}
+
+.document-body > * {
+    flex: 1;
+    min-width: 0;
+}
+
+/* --- Tabs --- */
+
+.tabs {
+    display: flex;
+    align-items: flex-end;
+}
+
+.tab {
+    position: relative;
+    height: 10px;
+    margin: 0 0 2px -2px;
+    padding: 5px 8px 7px;
+    border-radius: 3px 2px 0 0;
+    background: silver;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+    clip-path: inset(0 0 2px 0);
+    cursor: default;
+    user-select: none;
+}
+
+.tab:first-child {
+    margin-left: 0;
+}
+
+.tab.active {
+    z-index: 1;
+    height: 14px;
+    margin-bottom: 0;
+}
+
+.tab:focus-visible {
+    outline: 1px dotted #000;
+    outline-offset: -5px;
+}
+
+.tab-contents {
+    box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    margin-top: -4px;
+    padding: 2px;
+    background: silver;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+}
+
+.tab-content {
+    display: none;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 10px 10px 0 12px;
+    overflow: auto; /* A panel never spills out of its box, whatever the font metrics. */
+}
+
+.tab-content.active {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* --- Character window --- */
+
+.character-window {
+    display: flex;
+    box-sizing: border-box;
+    gap: 8px;
+    min-width: 940px;
+    height: 100%;
+    min-height: 480px;
+    padding: 8px;
+}
+
+.character-column {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 130px;
+}
+
+.character-column > label {
+    margin-top: 5px;
+}
+
+.character-column > label:first-child {
+    margin-top: 0;
+}
+
+.character-column > input,
+.character-column > select {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+/* A list, not a drop-down: every character of the party is in sight. */
+.character-selector {
+    height: auto;
+    padding: 2px;
+    background-image: none;
+}
+
+.character-selector:focus {
+    background-color: #fff;
+    color: #000;
+}
+
+.empty-party {
+    margin: 16px;
+}
+
+.tabs-column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* --- Fields --- */
+
+/* The pixel font is not smoothed. When a box lands on a fraction of a pixel (table columns and grid tracks
+   often do), the first column of its first character falls just outside the box and is cut off: a "0" reads
+   as ")". Starting the text one pixel further in keeps it whole; the padding gives that pixel back. */
+input[type="text"],
+select {
+    padding-left: 3px;
+    text-indent: 1px;
+}
+
+select:focus {
+    color: #000;
+    background-color: #fff;
+}
+
+fieldset {
+    margin: 0;
+}
+
+.field-grid {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 5px 8px;
+    align-items: center;
+}
+
+/* Label and two numbers. */
+.field-grid.pairs {
+    grid-template-columns: max-content max-content max-content;
+}
+
+.field-grid > .column-heading {
+    color: #404040;
+    text-align: center;
+}
+
+.field-grid input {
+    width: 44px;
+}
+
+.field-grid input.long-input,
+.long-input {
+    width: 86px;
+}
+
+.field-grid select {
+    width: 104px;
+}
+
+/* 98.css greys the label that follows a disabled control; in a grid that label belongs to the next field. */
+.field-grid :disabled + label {
+    color: inherit;
+    text-shadow: none;
+}
+
+.field-separator {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid grey;
+    border-bottom: 1px solid #fff;
+}
+
+input.invalid {
+    outline: 1px solid #800000;
+    outline-offset: -1px;
+}
+
+.panel-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Skills: as many groups side by side as fit, each one kept whole. */
+.group-columns {
+    flex: 1;
+    min-width: 0;
+    columns: 4;
+    column-gap: 8px;
+}
+
+.group-columns > fieldset {
+    margin-bottom: 8px;
+    break-inside: avoid;
+}
+
+.group-columns .field-grid {
+    grid-template-columns: 1fr max-content max-content;
+    row-gap: 3px;
+}
+
+.group-columns input {
+    width: 34px;
+}
+
+/* --- Spells --- */
+
+.spells {
+    flex: 1;
+    min-width: 0;
+}
+
+.spell-realms {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0 8px;
+}
+
+.spell-realm {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.spell-realm > strong {
+    padding-bottom: 2px;
+    border-bottom: 1px solid grey;
+}
+
+/* A name that is too long for its column is cut; the whole name is in the tooltip. */
+.spell {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* --- Item tables --- */
+
+.item-tables {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.table-title {
+    margin: 0;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.table-title:not(:first-child) {
+    margin-top: 6px;
+}
+
+.party-window {
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 700px;
+    height: 100%;
+    padding: 8px;
+}
+
+.party-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.party-facts {
+    display: flex;
+    flex: 1;
+    gap: 16px;
+    justify-content: flex-end;
+    color: #404040;
+}
+
+wizardry-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.party-window > wizardry-items {
+    flex: 1;
+}
+
+.records-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.records-panel {
+    flex: 1;
+    min-height: 0;
+    background: var(--surface);
+}
+
+.records-panel table {
+    width: 100%;
+    background: #fff;
+}
+
+/* The header row stays in place while the rows scroll under it. */
+.records-panel thead th {
+    z-index: 2;
+}
+
+/* Cells look like a grid control: flat editors separated by lines, highlighted while edited. */
+.records-panel td {
+    padding: 0;
+    border: solid var(--grid-line);
+    border-width: 0 1px 1px 0;
+}
+
+.records-panel td > input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 40px;
+    height: 20px;
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.records-panel td > input[type="text"]:focus {
+    outline: 1px solid var(--selection);
+    outline-offset: -1px;
+}
+
+.records-panel tbody tr:nth-child(even) {
+    background: #f4f2ec;
+}
+
+.records-panel tbody tr:focus-within {
+    background: #fffbd6;
+}
+
+.records-panel th[scope="row"] {
+    padding: 0 6px;
+    border: solid var(--grid-line);
+    border-width: 0 1px 1px 0;
+    background: var(--surface);
+    font-weight: normal;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.records-panel td.record-pick {
+    width: 40%;
+    padding-right: 6px;
+    white-space: nowrap;
+}
+
+.record-pick > button {
+    min-width: 0;
+    min-height: 0;
+    margin-right: 4px;
+    padding: 0 5px;
+}
+
+.empty-slot .item-name {
+    color: #808080;
+}
+
+.records-panel td.record-check {
+    padding: 0 8px;
+    text-align: center;
+}
+
+.records-panel td.record-check > label {
+    margin-left: 13px;
+}
+
+.records-panel tr.empty-slot :is(input:disabled, .record-check label, .record-remove) {
+    visibility: hidden;
+}
+
+.records-panel td:last-child {
+    width: 1%;
+    padding: 0 5px;
+    text-align: center;
+}
+
+/* The remove button of a row: a small square with a crisp cross, like the close button of a window. */
+.record-remove {
+    display: block;
+    width: 16px;
+    min-width: 0;
+    height: 14px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 0;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='8' height='7' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z' fill='%23000'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    font-size: 0; /* The cross is drawn, the "x" character is only there for readers without styles. */
+}
+
+.record-remove:hover {
+    background-color: #d8d8d8;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* --- Item picker --- */
+
+dialog.window {
+    padding: 3px;
+    border: 0;
+    color: inherit;
+}
+
+dialog.window::backdrop {
+    background: rgb(0 0 0 / 30%);
+}
+
+.picker-dialog {
+    width: min(360px, 94vw);
+}
+
+dialog .picker-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px;
+}
+
+.picker-list {
+    height: auto;
+    padding: 2px;
+    background-image: none;
+}
+
+.picker-list:focus {
+    background-color: #fff;
+    color: #000;
+}
+
+.picker-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+/* --- About (static content, also readable without JavaScript) --- */
+
+.about {
+    box-sizing: border-box;
+    width: 920px;
+    max-width: 100%;
+}
+
+.mdi-body > .about {
+    width: auto;
+}
+
+.startup-error {
+    padding: 8px 10px;
+    border: 1px solid #800000;
+    background: #fff;
+    color: #800000;
+}
+
+.about .window-body {
+    margin: 12px 16px 16px;
+    /* Long text reads better in a regular font than in the pixel font of the controls. */
+    font: 13px/1.6 Tahoma, Verdana, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: auto;
+}
+
+.about h1 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.about h2 {
+    margin: 18px 0 4px;
+    font-size: 14px;
+}
+
+.about p,
+.about ul,
+.about ol,
+.about dl {
+    max-width: 78ch;
+    margin: 0 0 8px;
+}
+
+.about li {
+    margin-bottom: 2px;
+}
+
+.about dt {
+    margin-top: 8px;
+    font-weight: bold;
+}
+
+.about dd {
+    margin: 0;
+}
+
+.about code {
+    padding: 0 3px;
+    background: #dfdfdf;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.site-footer {
+    margin: 16px;
+    padding-top: 8px;
+    border-top: 1px solid grey;
+    font: 12px/1.6 Tahoma, Verdana, "Segoe UI", sans-serif;
+}
+
