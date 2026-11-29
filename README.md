@@ -33,6 +33,9 @@ to publish, and `public/_headers` sets caching and security headers). The canoni
 tags point at `https://jswizardry.pages.dev/`; change them in `public/index.html`, `public/sitemap.xml` and
 `public/robots.txt` if the site moves.
 
+The Pages project runs `npm run build` before it publishes. There is nothing to build, so that script runs
+the tests: a push that breaks them is not deployed.
+
 After adding or removing a JavaScript module, refresh the preload list of `index.html`:
 
 ```bash

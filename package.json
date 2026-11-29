@@ -7,6 +7,7 @@
     "dev": "sirv public --dev --port 8080",
     "start": "sirv public --port 8080",
     "test": "node --test",
+    "build": "node --test",
     "preloads": "node tools/update-preloads.mjs"
   },
   "devDependencies": {
