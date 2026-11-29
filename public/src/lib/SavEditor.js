@@ -1,5 +1,5 @@
 import {
-    CHARACTER_SIZE, CHARACTER_SLOTS, EMPTY_ITEM_ID, fields, ITEM_LAYOUT, ITEM_LISTS, ITEM_SIZE, PARTY_SIZE,
+    CHARACTER_SIZE, CHARACTER_SLOTS, EMPTY_ITEM_ID, fields, ITEM_LAYOUT, ITEM_LISTS, ITEM_SIZE, PARTY_MIN_SIZE,
     RECRUITED_SLOTS, SPELL_COUNT, SPELLS_OFFSET,
 } from '../data/fields.js'
 
@@ -40,7 +40,8 @@ function range(format) {
 const toNumber = value => typeof value === 'number' ? value : /^\s*[-+]?\d+\s*$/.test(String(value)) ? Number(value) : NaN
 
 /**
- * Reads and edits a Wizardry 8 saved game (.SAV).
+ * Reads and edits a Wizardry 8 saved game (.SAV), or a character that was exported from the game (.CHR): a file
+ * with one character and no party, whose character is in slot 0.
  *
  * The party and its characters are fixed-size records inside one segment of the file, so every field
  * (data/fields.js) and every item is overwritten in place, and anything this class does not know about is
@@ -72,6 +73,11 @@ export class SavEditor {
         return this.#isValid
     }
 
+    /** @returns {boolean} Whether the file has a party: gold and a shared inventory. An exported character has none. */
+    get hasParty() {
+        return this.#party !== -1
+    }
+
     /** @returns {'original'|'1.2.8'|''} Which version of the game wrote the file. */
     get variant() {
         return this.#variant
@@ -85,6 +91,9 @@ export class SavEditor {
     /** @returns {number[]} The slots that hold a character of the party: recruited ones first. */
     get slots() {
         this.#requireValid()
+        if (!this.hasParty) {
+            return [0]
+        }
         const created = Math.min(Math.max(0, this.read('createdPartyCount')), CHARACTER_SLOTS - RECRUITED_SLOTS)
         const recruited = Math.min(Math.max(0, this.read('totalPartyCount') - created), RECRUITED_SLOTS)
         return [
@@ -237,6 +246,12 @@ export class SavEditor {
         if (bytes.length < DIRECTORY_OFFSET + 4) {
             return false
         }
+        // An exported character: the size of a character record and the record, nothing else.
+        if (bytes.length === 4 + CHARACTER_SIZE && this.#view.getUint32(0, true) === CHARACTER_SIZE) {
+            this.#variant = 'original'
+            this.#characters = [4]
+            return true
+        }
         const variant = SIGNATURES[String.fromCharCode(...bytes.subarray(0, 4))]
         if (!variant) {
             return false
@@ -268,11 +283,13 @@ export class SavEditor {
     #parseParty(data, size, variant) {
         const sized = (offset, expected) => offset + 4 + expected <= data + size
             && this.#view.getUint32(offset, true) === expected
-        if (!sized(data, PARTY_SIZE)) {
+        // The party record is as long as it says: older versions of the game wrote a shorter one.
+        const partySize = size >= 4 ? this.#view.getUint32(data, true) : 0
+        if (partySize < PARTY_MIN_SIZE || data + 4 + partySize > data + size) {
             return false
         }
         const characters = []
-        let offset = data + 4 + PARTY_SIZE
+        let offset = data + 4 + partySize
         for (let i = 0; i < CHARACTER_SLOTS; i++) {
             if (!sized(offset, CHARACTER_SIZE)) {
                 return false
@@ -289,9 +306,12 @@ export class SavEditor {
     #base(scope, slot) {
         this.#requireValid()
         if (scope === 'party') {
+            if (!this.hasParty) {
+                throw new Error('This file has no party')
+            }
             return this.#party
         }
-        if (!Number.isInteger(slot) || slot < 0 || slot >= CHARACTER_SLOTS) {
+        if (!Number.isInteger(slot) || slot < 0 || slot >= this.#characters.length) {
             throw new Error(`Invalid character slot ${slot}`)
         }
         return this.#characters[slot]

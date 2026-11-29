@@ -86,7 +86,7 @@
 				"applicationSubCategory": "Save game editor",
 				"operatingSystem": "Any",
 				"browserRequirements": "Requires JavaScript and a current browser",
-				"softwareVersion": "1.0.0",
+				"softwareVersion": "1.1.0",
 				"isAccessibleForFree": true,
 				"license": "https://www.gnu.org/licenses/gpl-3.0.html",
 				"image": "https://jswizardry.pages.dev/icon-512x512.png",
@@ -122,7 +122,7 @@
 	</script>
 </head>
 <body>
-	<wizardry-app version="1.0.0">
+	<wizardry-app version="1.1.0">
 		<!-- What is painted while the scripts load: the empty frame. The editor replaces it. -->
 		<div class="window outer-window">
 			<div class="title-bar">
@@ -164,7 +164,7 @@
 
 			<h2>What you can edit</h2>
 			<ul>
-				<li><strong>Characters:</strong> every created and recruited character of the party: nickname, name, profession, race, gender, portrait, personality and voice.</li>
+				<li><strong>Characters:</strong> every created and recruited character of the party: nickname, name, profession, race, gender, personality and voice, and the portrait: click it to pick another.</li>
 				<li><strong>Progress:</strong> experience, the level in each of the fifteen professions, kills and deaths.</li>
 				<li><strong>Attributes and health:</strong> the seven attributes with their modifiers, hit points and stamina.</li>
 				<li><strong>Skills:</strong> all weapon, physical, academic, magic and special skills with their modifiers.</li>
@@ -174,8 +174,9 @@
 			</ul>
 
 			<h2>Supported games</h2>
-			<p>JS Wizardry Keeper reads the saved games (<code>.SAV</code>) of Wizardry 8. The saved games of the
-				Wizardry 1.2.8 fan patch have the same layout and open too, but have seen less testing.</p>
+			<p>JS Wizardry Keeper reads the saved games (<code>.SAV</code>) of Wizardry 8, patched or not, and the
+				characters the game exports (<code>.CHR</code>, in <code>Saves/Characters</code>). The saved games
+				of the Wizardry 1.2.8 fan patch have the same layout and open too, but have seen less testing.</p>
 
 			<h2>Questions</h2>
 			<dl>

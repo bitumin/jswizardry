@@ -3,6 +3,7 @@
  *
  * The file is a list of segments. The one called GSTA holds the party record, then eight character records
  * and then eight smaller "extra" records, each preceded by its size (lib/SavEditor.js).
+ * A character that was exported from the game (.CHR) is one character record, preceded by its size.
  *
  * Credits:
  * - Zyvr (zyvrmaccom) | https://gist.github.com/l1x/6160913
@@ -18,12 +19,21 @@
  * - Items: https://www.tk421.net/wizardry/wiz8items.shtml
  */
 
+// The party record grew with the patches of the game: 0x49bd bytes as the game shipped, 0x49c2 once patched.
+// The file says how long it is; everything the editor reads is in the part both share.
 export const PARTY_SIZE = 0x49c2
+export const PARTY_MIN_SIZE = 0x1795 // Up to the end of the last thing the editor reads: the number of items.
 export const CHARACTER_SIZE = 0x1862
 export const CHARACTER_EXTRA_SIZE = 0x0106
 export const CHARACTER_SLOTS = 8
 /** Recruited characters take the first slots, the characters the player made take the rest. */
 export const RECRUITED_SLOTS = 2
+
+/**
+ * The portraits a character can have, by the number the "portraitIndex" field holds: they are in one picture,
+ * side by side (tools/extract-game-data.mjs).
+ */
+export const PORTRAITS = {count: 80, columns: 10, width: 90, height: 72, url: '/portraits/portraits.png'}
 
 export const ITEM_SIZE = 12
 export const EMPTY_ITEM_ID = -1

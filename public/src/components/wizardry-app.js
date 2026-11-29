@@ -34,8 +34,8 @@ export class WizardryApp extends HTMLElement {
                 <jsee-menubar data-ref="menubar"></jsee-menubar>
                 <div class="toolbar-separator"></div>
                 <div class="toolbar icons-toolbar">
-                    <input data-ref="fileInput" type="file" accept=".sav" hidden>
-                    <button data-ref="open" class="open-button" aria-label="Open saved game" title="Open a .SAV saved game"></button>
+                    <input data-ref="fileInput" type="file" accept=".sav,.chr" hidden>
+                    <button data-ref="open" class="open-button" aria-label="Open" title="Open a saved game (.SAV) or an exported character (.CHR)"></button>
                     <button data-ref="save" class="save-button" aria-label="Save" title="Download the edited file" disabled></button>
                 </div>
                 <div class="window-body app-body">
@@ -44,7 +44,8 @@ export class WizardryApp extends HTMLElement {
                             <div class="welcome">
                                 <p><strong>Open a saved game to start.</strong></p>
                                 <p>Pick a <code>.SAV</code> file from the <code>Saves</code> folder of Wizardry 8,
-                                   or drop it anywhere on this window.</p>
+                                   or drop it anywhere on this window. Characters the game exported
+                                   (<code>.CHR</code>) open too.</p>
                                 <p>The file is read and edited in your browser and is never uploaded.
                                    <em>Save</em> downloads the edited copy: put it back in the <code>Saves</code> folder,
                                    and keep the original somewhere safe first.</p>
@@ -121,7 +122,7 @@ export class WizardryApp extends HTMLElement {
             return false
         }
         if (!this.#show(bytes, file.name, {slot: -1, tab: this.#refs.character.activeTab})) {
-            this.#setStatus(`${file.name} is not a Wizardry 8 saved game (.SAV)`)
+            this.#setStatus(`${file.name} is not a Wizardry 8 saved game (.SAV) or exported character (.CHR)`)
             return false
         }
         prefs.remove('slot')
@@ -290,8 +291,15 @@ export class WizardryApp extends HTMLElement {
         this.#refs.character.editor = editor
         this.#refs.character.slot = slot
         this.#refs.character.activeTab = tab
-        this.#refs.partyEditor.editor = editor
+        this.#refs.partyEditor.editor = editor.hasParty ? editor : null
         this.#showDocumentWindows()
+        // An exported character has no party: its window stays away.
+        if (!editor.hasParty) {
+            this.#refs.party.close()
+        } else if (this.#refs.party.hidden) {
+            this.#refs.party.show()
+            this.#refs.document.activate()
+        }
         this.#refs.save.disabled = false
         this.#onWindowChange()
         this.#setStatus('Ready')

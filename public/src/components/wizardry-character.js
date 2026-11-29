@@ -1,7 +1,7 @@
 import './jsee-tabs.js'
 import './wizardry-items.js'
 import {
-    attributes, fields, GENDERS, levels, PROFESSIONS, RACES, REALMS, RECRUITED_SLOTS, skillGroups, spellPoints,
+    attributes, fields, GENDERS, levels, PORTRAITS, PROFESSIONS, RACES, REALMS, RECRUITED_SLOTS, skillGroups, spellPoints,
     spellResistances,
 } from '../data/fields.js'
 import {spells} from '../data/spells.js'
@@ -9,6 +9,16 @@ import {escapeHtml, optionsHtml} from '../lib/html.js'
 
 const OPTIONS = {currentProfession: PROFESSIONS, startingProfession: PROFESSIONS, race: RACES, gender: GENDERS}
 const LONG_FIELDS = new Set(['xp', 'xpNextLevel'])
+
+/** @returns {string} The style that shows one portrait of the picture of all portraits, `scale` times its size. */
+function portraitStyle(number, scale = 1) {
+    const {columns, count, width, height, url} = PORTRAITS
+    const rows = Math.ceil(count / columns)
+    return `background-image: url('${url}'); background-size: ${columns * width * scale}px ${rows * height * scale}px; `
+        + `background-position: ${-(number % columns) * width * scale}px ${-Math.floor(number / columns) * height * scale}px`
+}
+
+const PORTRAIT_SCALE = 1.4 // The portrait of the character window is a little larger than the stored one.
 
 const input = (id, label = fields[id].label) => `
     <input type="text" id="field-${id}" data-field="${id}" autocomplete="off" spellcheck="false"
@@ -94,6 +104,7 @@ export class WizardryCharacter extends HTMLElement {
         }
         this.#wired = true
         this.addEventListener('change', event => this.#onChange(event))
+        this.addEventListener('click', event => this.#onClick(event))
         this.addEventListener('input', event => event.target.classList?.remove('invalid'))
         this.addEventListener('tabchange', event => {
             this.#activeTab = event.detail.index
@@ -153,11 +164,13 @@ export class WizardryCharacter extends HTMLElement {
         }
         const slots = this.#editor.slots
         const option = slot => `<option value="${slot}">${escapeHtml(this.#displayName(slot))}</option>`
-        const recruited = slots.filter(slot => slot < RECRUITED_SLOTS)
-        const created = slots.filter(slot => slot >= RECRUITED_SLOTS)
+        // An exported character is in the first slot, which in a saved game belongs to a recruited one.
+        const recruited = this.#editor.hasParty ? slots.filter(slot => slot < RECRUITED_SLOTS) : []
+        const created = slots.filter(slot => !recruited.includes(slot))
         this.innerHTML = `
             <div class="character-window">
                 <div class="character-column">
+                    <button class="portrait" data-action="change-portrait" aria-label="Change portrait" title="Change portrait"></button>
                     <label for="field-nickname">Nickname</label>
                     <input type="text" id="field-nickname" data-field="nickname" maxlength="${fields.nickname.units - 1}" autocomplete="off" spellcheck="false">
                     <label for="field-name">Name</label>
@@ -174,7 +187,20 @@ export class WizardryCharacter extends HTMLElement {
                     <section data-label="Magic">${PANELS.magic}</section>
                     <section data-label="Items">${PANELS.items}</section>
                 </jsee-tabs>
-            </div>`
+            </div>
+            <dialog class="window portrait-dialog" aria-label="Change Portrait">
+                <div class="title-bar">
+                    <div class="title-bar-text">Change Portrait</div>
+                    <div class="title-bar-controls"><button aria-label="Close" data-action="close-dialog"></button></div>
+                </div>
+                <div class="window-body">
+                    <div class="portrait-grid sunken">
+                        ${Array.from({length: PORTRAITS.count}, (_, number) => `
+                            <button class="portrait-option" data-portrait="${number}" aria-label="Portrait ${number + 1}"
+                                    style="${portraitStyle(number)}"></button>`).join('')}
+                    </div>
+                </div>
+            </dialog>`
         this.#activeTab = this.querySelector('jsee-tabs').active
         this.querySelector('.character-selector').value = String(this.#slot)
         this.#renderCharacter()
@@ -190,6 +216,35 @@ export class WizardryCharacter extends HTMLElement {
         }
         for (const table of this.querySelectorAll('wizardry-items')) {
             table.source = {editor: this.#editor, list: table.dataset.list, slot: this.#slot}
+        }
+        this.#showPortrait()
+    }
+
+    #showPortrait() {
+        const number = this.#editor.read('portraitIndex', this.#slot)
+        // A number the game has no portrait for is shown as an empty frame.
+        const known = number >= 0 && number < PORTRAITS.count
+        this.querySelector('.character-column > .portrait').style.cssText = known ? portraitStyle(number, PORTRAIT_SCALE) : ''
+    }
+
+    #onClick(event) {
+        const dialog = this.querySelector('.portrait-dialog')
+        const action = event.target.closest('[data-action]')?.dataset.action
+        const option = event.target.closest('[data-portrait]')
+        if (action === 'change-portrait') {
+            const current = this.#editor.read('portraitIndex', this.#slot)
+            for (const button of dialog.querySelectorAll('[data-portrait]')) {
+                button.classList.toggle('active', Number(button.dataset.portrait) === current)
+            }
+            dialog.showModal()
+            dialog.querySelector('.active')?.scrollIntoView({block: 'center'})
+        } else if (action === 'close-dialog') {
+            dialog.close()
+        } else if (option && this.#editor.write('portraitIndex', Number(option.dataset.portrait), this.#slot)) {
+            dialog.close()
+            this.#show(this.querySelector('[data-field="portraitIndex"]'))
+            this.#showPortrait()
+            this.dispatchEvent(new CustomEvent('fieldchange', {bubbles: true, detail: {field: 'portraitIndex', slot: this.#slot}}))
         }
     }
 
@@ -225,6 +280,9 @@ export class WizardryCharacter extends HTMLElement {
             control.classList.toggle('invalid', !written)
             if (!written) {
                 return
+            }
+            if (field === 'portraitIndex') {
+                this.#showPortrait()
             }
             if (field === 'nickname' || field === 'name') {
                 this.querySelector(`.character-selector option[value="${this.#slot}"]`).textContent = this.#displayName(this.#slot)

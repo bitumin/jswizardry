@@ -2,7 +2,8 @@
 
 Save-game editor for Wizardry 8, written in JavaScript for the browser.
 
-It opens a `.SAV` file, edits it in memory and lets you download the result. Nothing is uploaded.
+It opens a saved game (`.SAV`) or an exported character (`.CHR`), edits it in memory and lets you download the
+result. Nothing is uploaded.
 
 ## Get started
 
@@ -42,11 +43,22 @@ After adding or removing a JavaScript module, refresh the preload list of `index
 npm run preloads
 ```
 
+## Game data
+
+Two files come from an installed copy of the game: the names of the items in `public/src/data/items.js` and
+the portraits a character can have (`public/portraits/portraits.png`, 80 pictures at half their size). To
+refresh them, point the tool at the folder that holds `Wiz8.exe`:
+
+```bash
+node tools/extract-game-data.mjs "/path/to/Wizardry 8"
+```
+
 ## Layout
 
 - `public/src/lib/SavEditor.js` reads and writes the SAV file (no DOM, also runs in Node). It walks the
   segments of the file to the party record and its eight character records, and edits their fields and
-  items in place. Files of the Wizardry 1.2.8 fan patch (`WIZ8` instead of `RIFF`) share the layout.
+  items in place. Files of the Wizardry 1.2.8 fan patch (`WIZ8` instead of `RIFF`) share the layout, and so
+  do the saved games of the unpatched game, whose party record is a little shorter.
 - `public/src/data/` holds the field offsets and the game's item and spell tables.
 - `public/src/components/` holds the custom elements: `wizardry-app` (the frame), `wizardry-character`,
   `wizardry-party`, `wizardry-items` (item tables and the item browser), `jsee-window` and `jsee-menubar`

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import {SavEditor} from '../public/src/lib/SavEditor.js'
 import {
     attributes, CHARACTER_EXTRA_SIZE, CHARACTER_SIZE, CHARACTER_SLOTS, conditions, fields, ITEM_LISTS, ITEM_SIZE, levels,
-    PARTY_SIZE, skillGroups, SPELL_COUNT, SPELLS_OFFSET, spellResistances,
+    PARTY_SIZE, PORTRAITS, skillGroups, SPELL_COUNT, SPELLS_OFFSET, spellResistances,
 } from '../public/src/data/fields.js'
+import {existsSync} from 'node:fs'
 import {spells} from '../public/src/data/spells.js'
 import {items} from '../public/src/data/items.js'
 
@@ -16,8 +17,8 @@ const EMPTY_ITEM = [0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0]
  * Characters are {slot, nickname, name}; items are arrays of 12 bytes.
  * @returns {{bytes: Uint8Array, party: number, characters: number[], gver: number}} The file and where things are in it.
  */
-function buildSav({signature = 'RIFF', characters = [], partyItems = [], created = 0, total = created, filler = 37} = {}) {
-    const segments = [['LVLS', filler], ['GSTA', PARTY_SEGMENT_SIZE], ['GVER', 8]]
+function buildSav({signature = 'RIFF', characters = [], partyItems = [], created = 0, total = created, filler = 37, partySize = PARTY_SIZE} = {}) {
+    const segments = [['LVLS', filler], ['GSTA', PARTY_SEGMENT_SIZE - PARTY_SIZE + partySize], ['GVER', 8]]
     const bytes = new Uint8Array(14 + segments.reduce((size, [, length]) => size + 10 + length, 0))
     const view = new DataView(bytes.buffer)
     const ascii = (offset, text) => [...text].forEach((char, i) => bytes[offset + i] = char.charCodeAt(0))
@@ -36,7 +37,7 @@ function buildSav({signature = 'RIFF', characters = [], partyItems = [], created
     }
 
     const party = where.GSTA + 10 + 4
-    view.setUint32(party - 4, PARTY_SIZE, true)
+    view.setUint32(party - 4, partySize, true)
     view.setInt32(party + 0x0d, created, true)
     view.setInt32(party + 0x15, total, true)
     view.setUint32(party + 0x19, 1234, true)
@@ -47,7 +48,7 @@ function buildSav({signature = 'RIFF', characters = [], partyItems = [], created
 
     const records = []
     for (let slot = 0; slot < CHARACTER_SLOTS; slot++) {
-        const record = party + PARTY_SIZE + slot * (4 + CHARACTER_SIZE) + 4
+        const record = party + partySize + slot * (4 + CHARACTER_SIZE) + 4
         view.setUint32(record - 4, CHARACTER_SIZE, true)
         records.push(record)
         for (const list of [ITEM_LISTS.equipped, ITEM_LISTS.carried]) {
@@ -364,4 +365,41 @@ test('spell and item tables fit the format', () => {
     }
     assert.equal(Object.keys(items).length, 819)
     assert.equal(items[0], 'Dagger')
+})
+
+test('opens the saved games of the game as it shipped, whose party record is shorter', () => {
+    const {bytes, characters} = buildSav({characters: cast, created: 2, total: 3, partySize: 0x49bd})
+    const editor = new SavEditor(bytes)
+    assert.equal(editor.isValid, true)
+    assert.equal(editor.read('gold'), 1234)
+    assert.equal(editor.read('nickname', 2), 'Anna')
+    editor.write('strength', 60, 3)
+    assert.equal(new DataView(bytes.buffer).getInt32(characters[3] + 0xe5, true), 60)
+
+    const tooShort = buildSav({characters: cast, created: 2, total: 3, partySize: 0x1700})
+    assert.equal(new SavEditor(tooShort.bytes).isValid, false, 'a party record without room for its items')
+})
+
+test('opens a character that the game exported', () => {
+    const {bytes: save, characters} = partyOfThree()
+    const file = save.slice(characters[2] - 4, characters[2] + CHARACTER_SIZE)
+    const editor = new SavEditor(file)
+    assert.equal(editor.isValid, true)
+    assert.equal(editor.hasParty, false)
+    assert.equal(new SavEditor(save).hasParty, true)
+    assert.deepEqual(editor.slots, [0])
+    assert.equal(editor.read('nickname', 0), 'Anna')
+    assert.equal(editor.write('piety', 70, 0), true)
+    assert.equal(editor.read('piety', 0), 70)
+    assert.equal(editor.itemCount('carried', 0), 8)
+    assert.throws(() => editor.read('gold'), /no party/)
+    assert.throws(() => editor.itemCount('party'), /no party/)
+    assert.throws(() => editor.read('nickname', 1), /Invalid character slot/)
+    assert.equal(new SavEditor(file.subarray(0, file.length - 1)).isValid, false)
+})
+
+test('the portraits are laid out as the page expects', () => {
+    assert.equal(PORTRAITS.count, 80)
+    assert.equal(PORTRAITS.count % PORTRAITS.columns, 0)
+    assert.ok(existsSync(new URL(`../public${PORTRAITS.url}`, import.meta.url)))
 })

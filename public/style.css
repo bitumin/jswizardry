@@ -761,6 +761,60 @@ wizardry-items {
     white-space: nowrap;
 }
 
+/* --- Portraits --- */
+
+/* The portrait is a button: it opens the list of portraits. */
+.character-column > .portrait {
+    width: 126px;
+    min-width: 0;
+    height: 101px;
+    min-height: 0;
+    margin-bottom: 4px;
+    padding: 0;
+    border: 2px solid #000;
+    background-color: #000;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.portrait-dialog {
+    max-width: 96vw;
+}
+
+.portrait-grid {
+    display: grid;
+    grid-template-columns: repeat(8, max-content);
+    gap: 4px;
+    max-height: min(480px, 70vh);
+    padding: 6px;
+    overflow-y: auto;
+    background: #404040;
+}
+
+.portrait-option {
+    box-sizing: content-box;
+    width: 90px;
+    min-width: 0;
+    height: 72px;
+    min-height: 0;
+    padding: 0;
+    border: 2px solid #000;
+    background-color: #000;
+    background-repeat: no-repeat;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.portrait-option:is(:hover, :focus-visible) {
+    border-color: #fff;
+    outline: none;
+}
+
+.portrait-option.active {
+    border-color: #ffd700;
+}
+
 /* --- Item picker --- */
 
 dialog.window {
@@ -775,6 +829,10 @@ dialog.window::backdrop {
 
 .picker-dialog {
     width: min(360px, 94vw);
+}
+
+dialog .window-body {
+    margin: 8px;
 }
 
 dialog .picker-body {
